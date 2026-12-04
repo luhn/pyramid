@@ -164,12 +164,14 @@ known_first_party = "pyramid"
 
 [tool.pytest.ini_options]
 filterwarnings = [
-  # show every warning
-  "always",
-  # but fail on deprecations triggered by pyramid itself or by tests using
-  # deprecated APIs without asserting the warning
-  'error::DeprecationWarning:pyramid\b',
-  'error::DeprecationWarning:tests\b',
+    "error",
+    # Ignore warnings triggered by importing pkg_resources or within
+    # pkg_resources
+    "ignore:pkg_resources:UserWarning",
+    "ignore::DeprecationWarning:pkg_resources",
+    # webob calls deprecated utcnow function
+    # https://github.com/Pylons/webob/issues/473
+    "ignore:datetime\\.datetime\\.utcnow:DeprecationWarning:webob",
 ]
 minversion = "6.0"
 testpaths = [
