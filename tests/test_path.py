@@ -358,6 +358,20 @@ class TestAssetResolver(unittest.TestCase):
         r = inst.resolve('tests:fixtures/minimal.txt')
         self.assertEqual(r.absspec(), 'tests:fixtures/nonminimal.txt')
 
+    def test_resolve_oob_absolute(self):
+        abspath = str(
+            pathlib.Path(here) / '..' / 'src' / 'pyramid' / 'path.py'
+        )
+
+        inst = self._makeOne(None)
+        self.assertRaises(ValueError, inst.resolve, 'tests:' + abspath)
+
+    def test_resolve_oob_dotdotslash(self):
+        inst = self._makeOne(None)
+        self.assertRaises(
+            ValueError, inst.resolve, 'tests:../src/pyramid/path.py'
+        )
+
 
 class TestImportlibResourcesAssetDescriptor(unittest.TestCase):
     def _getTargetClass(self):
@@ -385,6 +399,69 @@ class TestImportlibResourcesAssetDescriptor(unittest.TestCase):
                 source = PackageAssetSource(pkg_name, source)
                 inst.insert(path, source)
         return inst
+
+    def test_oob_dotdot(self):
+        self.assertRaises(ValueError, self._makeOne, path='..')
+
+    def test_oob_dotdotslash(self):
+        self.assertRaises(
+            ValueError, self._makeOne, path='../src/pyramid/path.py'
+        )
+
+    def test_oob_nested_dotdotslash(self):
+        self.assertRaises(
+            ValueError, self._makeOne, path='fixtures/../../setup.py'
+        )
+
+    def test_oob_dotdot_backslash(self):
+        self.assertRaises(
+            ValueError, self._makeOne, path='fixtures\\..\\..\\setup.py'
+        )
+
+    def test_oob_posix_absolute(self):
+        self.assertRaises(ValueError, self._makeOne, path='/etc/passwd')
+
+    def test_oob_windows_absolute(self):
+        self.assertRaises(
+            ValueError, self._makeOne, path='C:\\Windows\\win.ini'
+        )
+
+    def test_oob_windows_drive_relative(self):
+        self.assertRaises(ValueError, self._makeOne, path='C:win.ini')
+
+    def test_oob_windows_root_relative(self):
+        self.assertRaises(ValueError, self._makeOne, path='\\Windows\\win.ini')
+
+    def test_oob_nul_char(self):
+        self.assertRaises(ValueError, self._makeOne, path='fixtures\x00/x')
+
+    def test_oob_with_overrides(self):
+        overrides = self._makeOverrides(overrides=[('fixtures/', 'fixtures/')])
+        self.assertRaises(
+            ValueError,
+            self._makeOne,
+            path='fixtures/../../setup.py',
+            overrides=overrides,
+        )
+
+    def test_safe_package_root(self):
+        inst = self._makeOne(path='')
+        self.assertTrue(inst.exists())
+        self.assertTrue(inst.isdir())
+
+    def test_safe_trailing_slash(self):
+        inst = self._makeOne(path='fixtures/')
+        self.assertTrue(inst.isdir())
+
+    def test_safe_dot_and_empty_segments(self):
+        inst = self._makeOne(path='./fixtures//minimal.txt')
+        self.assertTrue(inst.exists())
+
+    def test_safe_dots_within_name(self):
+        inst = self._makeOne(path='fixtures/..minimal.txt')
+        self.assertFalse(inst.exists())
+        inst = self._makeOne(path='fixtures/f../minimal.txt')
+        self.assertFalse(inst.exists())
 
     def test_class_conforms_to_IAssetDescriptor(self):
         from zope.interface.verify import verifyClass
