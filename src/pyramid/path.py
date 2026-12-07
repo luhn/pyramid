@@ -4,6 +4,8 @@ import functools
 from importlib import import_module
 import importlib.resources
 import os
+from pathlib import PurePosixPath, PureWindowsPath
+import posixpath
 import sys
 from zope.deprecation import deprecated
 from zope.interface import implementer
@@ -476,9 +478,28 @@ class DottedNameResolver(Resolver):
         return found
 
 
+def _validate_asset_path(path):
+    """Raise ``ValueError`` if ``path`` could escape its package.
+
+    Rejects NUL bytes, absolute or drive-anchored paths and any ``..``
+    segment (with either ``/`` or ``\\`` as the separator).  Empty and
+    ``.`` segments are harmless and allowed.
+
+    """
+    if '\x00' in path:
+        raise ValueError(f'Asset path {path!r} contains a NUL byte')
+    if PurePosixPath(path).anchor or PureWindowsPath(path).anchor:
+        raise ValueError(
+            f'Asset path {path!r} must be relative to its package'
+        )
+    if posixpath.pardir in path.replace('\\', '/').split('/'):
+        raise ValueError(f'Asset path {path!r} must not contain ".." segments')
+
+
 @implementer(IAssetDescriptor)
 class ImportlibResourcesAssetDescriptor:
     def __init__(self, pkg_name, path, overrides=None):
+        _validate_asset_path(path)
         self.pkg_name = pkg_name
         self.path = path
         self.overrides = overrides

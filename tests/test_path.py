@@ -364,12 +364,20 @@ class TestAssetResolver(unittest.TestCase):
         )
 
         inst = self._makeOne(None)
-        self.assertRaises(ValueError, inst.resolve, 'tests:' + abspath)
+        self.assertRaisesRegex(
+            ValueError,
+            'must be relative to its package',
+            inst.resolve,
+            'tests:' + abspath,
+        )
 
     def test_resolve_oob_dotdotslash(self):
         inst = self._makeOne(None)
-        self.assertRaises(
-            ValueError, inst.resolve, 'tests:../src/pyramid/path.py'
+        self.assertRaisesRegex(
+            ValueError,
+            'must not contain ".." segments',
+            inst.resolve,
+            'tests:../src/pyramid/path.py',
         )
 
 
@@ -401,44 +409,82 @@ class TestImportlibResourcesAssetDescriptor(unittest.TestCase):
         return inst
 
     def test_oob_dotdot(self):
-        self.assertRaises(ValueError, self._makeOne, path='..')
+        self.assertRaisesRegex(
+            ValueError,
+            'must not contain ".." segments',
+            self._makeOne,
+            path='..',
+        )
 
     def test_oob_dotdotslash(self):
-        self.assertRaises(
-            ValueError, self._makeOne, path='../src/pyramid/path.py'
+        self.assertRaisesRegex(
+            ValueError,
+            'must not contain ".." segments',
+            self._makeOne,
+            path='../src/pyramid/path.py',
         )
 
     def test_oob_nested_dotdotslash(self):
-        self.assertRaises(
-            ValueError, self._makeOne, path='fixtures/../../setup.py'
+        self.assertRaisesRegex(
+            ValueError,
+            'must not contain ".." segments',
+            self._makeOne,
+            path='fixtures/../../setup.py',
         )
 
     def test_oob_dotdot_backslash(self):
-        self.assertRaises(
-            ValueError, self._makeOne, path='fixtures\\..\\..\\setup.py'
+        self.assertRaisesRegex(
+            ValueError,
+            'must not contain ".." segments',
+            self._makeOne,
+            path='fixtures\\..\\..\\setup.py',
         )
 
     def test_oob_posix_absolute(self):
-        self.assertRaises(ValueError, self._makeOne, path='/etc/passwd')
+        self.assertRaisesRegex(
+            ValueError,
+            'must be relative to its package',
+            self._makeOne,
+            path='/etc/passwd',
+        )
 
     def test_oob_windows_absolute(self):
-        self.assertRaises(
-            ValueError, self._makeOne, path='C:\\Windows\\win.ini'
+        self.assertRaisesRegex(
+            ValueError,
+            'must be relative to its package',
+            self._makeOne,
+            path='C:\\Windows\\win.ini',
         )
 
     def test_oob_windows_drive_relative(self):
-        self.assertRaises(ValueError, self._makeOne, path='C:win.ini')
+        self.assertRaisesRegex(
+            ValueError,
+            'must be relative to its package',
+            self._makeOne,
+            path='C:win.ini',
+        )
 
     def test_oob_windows_root_relative(self):
-        self.assertRaises(ValueError, self._makeOne, path='\\Windows\\win.ini')
+        self.assertRaisesRegex(
+            ValueError,
+            'must be relative to its package',
+            self._makeOne,
+            path='\\Windows\\win.ini',
+        )
 
     def test_oob_nul_char(self):
-        self.assertRaises(ValueError, self._makeOne, path='fixtures\x00/x')
+        self.assertRaisesRegex(
+            ValueError,
+            'contains a NUL byte',
+            self._makeOne,
+            path='fixtures\x00/x',
+        )
 
     def test_oob_with_overrides(self):
         overrides = self._makeOverrides(overrides=[('fixtures/', 'fixtures/')])
-        self.assertRaises(
+        self.assertRaisesRegex(
             ValueError,
+            'must not contain ".." segments',
             self._makeOne,
             path='fixtures/../../setup.py',
             overrides=overrides,
